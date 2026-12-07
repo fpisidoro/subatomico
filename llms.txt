@@ -1,0 +1,13 @@
+# subatomico
+
+> Radioactivity calculations for Dart, a CLI, and an MCP server: built-in evaluated half-lives for 79 isotopes (ENSDF via IAEA), activity unit conversion (Ci, Bq, dpm, ...), decay forward and back in time, and time to reach an activity. Every agent-facing result includes the formula and the half-life source.
+
+- MCP: run `subatomico mcp` (stdio). Tools: convert_activity, get_halflife, decay_activity, time_to_activity, list_isotopes.
+- CLI: `subatomico call <tool> '<json>'`, or `subatomico decay F-18 "12.4 mCi" 3h --json`.
+- Activities are text like "12.4 mCi"; times like "3h" or ISO 8601 with a UTC offset. "mbq" is rejected as ambiguous (MBq vs mBq). cps/cpm assume 100% counting efficiency.
+
+## Docs
+
+- [AGENTS.md](AGENTS.md): input and output conventions for agents
+- [README.md](README.md): the Dart API for people
+- [Tool definitions](lib/agent.dart): JSON Schemas and implementations
