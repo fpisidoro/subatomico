@@ -1,7 +1,5 @@
 # subatomico
 
-[![CI](https://github.com/fpisidoro/subatomico/actions/workflows/ci.yml/badge.svg)](https://github.com/fpisidoro/subatomico/actions/workflows/ci.yml)
-
 Radioactivity unit conversions, half-life, and decay calculations made quick and easy for Dart. These calculations are not difficult, but this package was created to help reduce the work of looking up conversion factors and equations. You should be able to write them almost the way you would say them.
 
 subatomico also has a command line tool and an [MCP](https://modelcontextprotocol.io) server, so AI agents can use the same calculations with sourced half-lives instead of recalling numbers from memory. See [AI agents and the command line](#ai-agents-and-the-command-line).
