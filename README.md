@@ -193,40 +193,162 @@ dose.activityAfter(3.hours);   // 3.979 mCi
 370.MBq.inMillicurie;          // 10.0
 ```
 
+## More examples
+Here are some everyday questions from the hot lab and the radiation safety office. All of these are in [example/scenarios.dart](example/scenarios.dart), so you can run them yourself.
+
+#### What's left in the vial after lunch?
+I calibrated a Tc-99m vial at 30 mCi at 7:00 AM. How much is in it at 1:00 PM?
+```dart
+var vial = Radioactive('Tc-99m', '30 mCi', DateTime(2026, 12, 7, 7, 0));
+vial.activityAt(DateTime(2026, 12, 7, 13, 0));  // 15.01 mCi
+```
+
+#### How much do I draw up ahead of time?
+The patient needs 10 mCi of F-18 at 2:00 PM, but I'm drawing the dose at 12:30. How much should be in the syringe?
+```dart
+var needed = Radioactive('F-18', '10 mCi', DateTime(2026, 12, 7, 14, 0));
+needed.activityAt(DateTime(2026, 12, 7, 12, 30));  // 17.65 mCi
+```
+
+#### What's the latest I can inject?
+We labeled 30 mCi of Ga-68 PSMA at 9:00 AM, and the prescribed dose is 5 mCi. When does it get down to that?
+```dart
+var ga68 = Radioactive('Ga-68', '30 mCi', DateTime(2026, 12, 7, 9, 0));
+ga68.whenActivityIs('5 mCi');  // 11:55 AM
+ga68.timeUntil('5 mCi');       // 2 h 55 min
+```
+
+#### The capsule is calibrated for a different day
+An I-131 capsule is calibrated for 150 mCi on Friday at noon, but the patient is treated Thursday at 9:00 AM. What is it then?
+```dart
+var capsule = Radioactive('I-131', '150 mCi', DateTime(2026, 12, 11, 12, 0));
+capsule.activityAt(DateTime(2026, 12, 10, 9, 0));  // 165.3 mCi
+```
+
+#### The label is in becquerels
+The Lu-177 label says 7.4 GBq. How many millicuries is that?
+```dart
+Activity('7.4 GBq').inMillicurie;  // 200.0
+```
+
+#### Did the wipe test pass?
+My wipe counted 2,200 cpm on a counter that is 30% efficient. Is that under the 0.005 µCi limit?
+```dart
+var wipe = Activity.countsPerMinute(2200, efficiency: 0.30);
+var limit = Activity('0.005 µCi');
+
+wipe.format(unit: 'dpm');  // 7333 dpm
+limit.format(unit: 'dpm'); // 11100 dpm
+wipe < limit;              // true, it passes
+```
+
+#### How long do I hold the waste?
+How long is 10 half-lives of I-131 for decay-in-storage, and how much is left after that?
+```dart
+var i131 = Radionuclide('I-131');
+var hold = i131.halflife * 10;    // 80 d 6 h
+i131.decayFactor(hold);           // 0.00098, under 0.1% left
+```
+
+#### How hot is that old check source now?
+Our Cs-137 check source was 200 µCi on June 1, 1995. What is it today?
+```dart
+var checkSource = Radioactive('Cs-137', '200 µCi', DateTime(1995, 6, 1));
+checkSource.activityNow;  // 96.74 µCi on December 7, 2026
+```
+
+#### An isotope that isn't built in
+I have 100 mCi of Tb-161, with a half-life of 6.89 days. What will it be in 3 days?
+```dart
+var tb161 = Radionuclide.halflife(Duration(hours: 165, minutes: 22));
+var dose = Radioactive(tb161, '100 mCi', DateTime(2026, 12, 7, 8, 0));
+dose.activityAfter(Duration(days: 3));  // 73.95 mCi
+```
+
+#### Adding up mixed units
+I have one vial labeled in mCi, one in MBq and one in µCi. What's the total?
+```dart
+var total = Activity('10 mCi') + Activity('185 MBq') + Activity('2500 µCi');
+print(total);            // 17.5 mCi
+print(total.to('MBq'));  // 647.5 MBq
+```
+
 ## AI agents and the command line
 
 The same calculations are available without writing Dart, for scripts and for AI agents. Every answer includes the formula with the numbers filled in and the source of the half-life, so the working can be checked.
 
-### Install
+### Download (no Dart needed)
+
+Ready-to-run programs are on the [Releases page](https://github.com/fpisidoro/subatomico/releases). Pick the one for your computer:
+
+| Computer | File |
+| --- | --- |
+| Mac with Apple Silicon (M1 or later) | `subatomico-macos-arm64` |
+| Linux, Intel/AMD | `subatomico-linux-x64` |
+| Linux, ARM (e.g. Raspberry Pi, Graviton) | `subatomico-linux-arm64` |
+
+Then make it runnable and put it on your PATH. For a Mac:
+
+```sh
+curl -L -o subatomico https://github.com/fpisidoro/subatomico/releases/latest/download/subatomico-macos-arm64
+chmod +x subatomico
+sudo mv subatomico /usr/local/bin/
+```
+
+On Linux, the same steps work with the Linux file name.
+
+If you download with a web browser instead of `curl`, macOS will refuse to open the file the first time ("cannot be verified"), because the program isn't signed by Apple. Clear that once with:
+
+```sh
+xattr -d com.apple.quarantine subatomico
+```
+
+### Install with Dart
+
+If you have Dart (this is also the way for Windows and Intel Macs):
 
 ```sh
 dart pub global activate subatomico
 ```
 
-or build a standalone binary that doesn't need Dart:
-
-```sh
-dart compile exe bin/subatomico.dart -o subatomico
-```
-
 ### Command line
 
+The same questions, from a terminal:
+
 ```sh
-$ subatomico decay F-18 "12.4 mCi" 3h
-3.979 mCi
-A = A0 × 0.5^(t / T½) = 12.4 mCi × 0.5^(3 h / 109.77 min) = 3.97919 mCi
+# What's left in the Tc-99m vial at 1 PM?
+$ subatomico decay Tc-99m "30 mCi" --from 2026-12-07T07:00 --at 2026-12-07T13:00
+15.01 mCi
+A = A0 × 0.5^(t / T½) = 30 mCi × 0.5^(6 h / 6.0072 h) = 15.0125 mCi
 
-$ subatomico time F-18 "12.4 mCi" "5 mCi" --from 2026-12-06T08:00:00-10:00
-2 h 24 min
-t = T½ × log2(A0 / A) = 109.77 min × log2(12.4 mCi / 5 mCi) = 2.39727 h
-Reached at 2026-12-06T20:23:50.162102Z
+# How much F-18 to draw 90 minutes early? (a minus sign means earlier)
+$ subatomico decay F-18 "10 mCi" -- -90min
+17.65 mCi
+A = A0 × 0.5^(t / T½) = 10 mCi × 0.5^(-1.5 h / 109.77 min) = 17.6528 mCi
 
-$ subatomico convert 10mCi MBq GBq
-370 MBq
-0.37 GBq
+# When is the Ga-68 down to 5 mCi?
+$ subatomico time Ga-68 "30 mCi" "5 mCi" --from 2026-12-07T09:00
+2 h 55 min
+t = T½ × log2(A0 / A) = 67.71 min × log2(30 mCi / 5 mCi) = 2.91713 h
+Reached at 2026-12-07T11:55:01.668655
 
-$ subatomico halflife tc99m
-Tc-99m (technetium-99m): T½ = 6.0072 h
+# How long until the I-131 waste is down to 1%?
+$ subatomico time I-131 "50 µCi" "0.5 µCi"
+53 d 7 h
+t = T½ × log2(A0 / A) = 8.0252 d × log2(50 µCi / 0.5 µCi) = 53.3183 d
+
+# The label is in GBq
+$ subatomico convert "7.4 GBq" mCi
+200 mCi
+
+# An isotope that isn't built in
+$ subatomico decay --halflife "6.89 d" "100 mCi" 3d
+73.95 mCi
+
+# Look up a half-life
+$ subatomico halflife lutetium-177
+Lu-177 (lutetium-177): T½ = 6.6443 d
+Decay mode: B-. Source: ENSDF via IAEA Nuclear Data Services (evaluation 30-Aug-2019).
 ```
 
 Add `--json` to any command for machine-readable output. Run `subatomico help` for everything else, including `--halflife` for isotopes that aren't built in.
@@ -258,6 +380,18 @@ For other clients (Claude Desktop, Cursor, ...), add it to the client's MCP conf
   }
 }
 ```
+
+If you downloaded the program to somewhere other than your PATH, use its full path as the `command`, e.g. `"/usr/local/bin/subatomico"`.
+
+Then just ask in plain language. The agent calls subatomico instead of recalling half-lives from memory, and shows the formula and where the half-life came from:
+
+> *My patient's F-18 FDG dose was 12.4 mCi at 8:00 this morning. What will it be at 11:15?*
+
+> *We have 740 MBq of Tc-99m calibrated at 6 AM. At what time will it be 10 mCi?*
+
+> *Our I-131 waste bin read 50 µCi on November 1. When can it go out as regular trash at under 0.5 µCi?*
+
+> *Convert 3.2 GBq of Lu-177 to millicuries and tell me what it will be in 48 hours.*
 
 Agents working in a codebase that uses this package can read [AGENTS.md](AGENTS.md). [llms.txt](llms.txt) gives a short summary for language models.
 
