@@ -8,7 +8,9 @@ instead of recalling half-lives or conversion factors from memory.
 
 1. **MCP server**: `subatomico mcp` (stdio). Tools: `convert_activity`,
    `get_halflife`, `decay_activity`, `time_to_activity`, `list_isotopes`.
-   Install with `dart pub global activate subatomico`, then
+   Install with `dart pub global activate subatomico`, or download a
+   ready-to-run program (macOS Apple Silicon, Linux x64/arm64) from
+   https://github.com/fpisidoro/subatomico/releases, then
    `claude mcp add subatomico -- subatomico mcp`.
 2. **CLI with JSON**: same tools from a shell.
    - `subatomico call <tool> '<json args>'` runs any tool and prints JSON.
